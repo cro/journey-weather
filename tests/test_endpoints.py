@@ -218,3 +218,22 @@ def test_datastar_loads_only_behind_the_registration_guard(client):
     for f in tpl_dir.glob("*.html"):
         used.update(re.findall(r"<wa-([a-z-]+)[\s>]", f.read_text()))
     assert used <= required, f"unguarded wa tags in templates: {sorted(used - required)}"
+
+
+def test_result_summary_shows_counts_not_dict_methods(client, monkeypatch):
+    """Regression: `legend_counts.clear` resolved to dict.clear, not the key."""
+    async def fake_plan(cache, signals, *, refresh=False):
+        r = _mini_result()
+        r.legend_counts = {"clear": 8, "warning": 3, "severe": 1}
+        return r
+
+    async def fake_label(cache, lat, lon, *, refresh=False):
+        return "Ash Fork"
+
+    monkeypatch.setattr(pipeline, "plan_trip", fake_plan)
+    monkeypatch.setattr(labels, "reverse_label", fake_label)
+    body = client.get("/frag/result" + ds({}), headers=DS_HEADER).text
+    assert "<built-in method" not in body
+    assert 'summary-clear">8<' in body
+    assert 'summary-warning">3<' in body
+    assert 'summary-severe">1<' in body

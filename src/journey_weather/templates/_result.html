@@ -6,9 +6,9 @@
 
   <div class="condition-summary">
     <div class="summary-stat"><span class="summary-value">{{ result.rows | length }}</span><span class="summary-label">forecast points</span></div>
-    <div class="summary-stat"><span class="summary-value summary-clear">{{ result.legend_counts.clear }}</span><span class="summary-label">clear</span></div>
-    <div class="summary-stat"><span class="summary-value summary-warning">{{ result.legend_counts.warning }}</span><span class="summary-label">watch points</span></div>
-    <div class="summary-stat"><span class="summary-value summary-severe">{{ result.legend_counts.severe }}</span><span class="summary-label">severe</span></div>
+    <div class="summary-stat"><span class="summary-value summary-clear">{{ result.legend_counts['clear'] }}</span><span class="summary-label">clear</span></div>
+    <div class="summary-stat"><span class="summary-value summary-warning">{{ result.legend_counts['warning'] }}</span><span class="summary-label">watch points</span></div>
+    <div class="summary-stat"><span class="summary-value summary-severe">{{ result.legend_counts['severe'] }}</span><span class="summary-label">severe</span></div>
     {% if result.nodata_count %}<div class="summary-stat"><span class="summary-value summary-muted">{{ result.nodata_count }}</span><span class="summary-label">no data</span></div>{% endif %}
   </div>
 
