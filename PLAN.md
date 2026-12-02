@@ -202,7 +202,7 @@ data/journey.db (gitignored, created on startup)
 
 **Form** (`index.html`):
 - `#stops` (2 rows), then `<wa-button id="add-stop" data-on:click="@get('/frag/stop-row')">Add stop</wa-button>`.
-- Interval control: `<wa-select data-bind="interval">` with options 30/60/90/120 ("Waypoint every … min").
+- Interval control: `<wa-select data-bind="interval">` with options 30/60/75/90/120 ("Waypoint every … min").
 - Plan button: `<wa-button variant="brand" data-on:click="@get('/frag/result')" data-indicator:planning>Plan</wa-button>`, followed by `<wa-spinner data-show="$planning">`.
 - `<div id="form-errors">`, then the **persistent** `<route-map id="trip-map" data-show="$planning || $_routeJson != ''" data-attr:data-route="$_routeJson" data-attr:selected="$selected" data-on:row-select="$selected = evt.detail.row" style="height:420px">`, then `<div id="route-result">`. The map element lives OUTSIDE the patched fragment and is fed by the `_routeJson` signal (a `datastar-patch-signals` event; `_`-prefixed so it is never echoed back in request URLs, §8): Datastar's element morph reuses the old `<route-map>` DOM node and strips Leaflet's own DOM (classes, panes) without re-running `connectedCallback` — a map inside the fragment dies on the second plan (found 2026-10-09).
 
