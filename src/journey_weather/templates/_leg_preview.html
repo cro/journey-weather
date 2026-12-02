@@ -1,0 +1,4 @@
+<div id="leg-{{ i }}" class="leg-preview" aria-live="polite">
+{%- if error %}<span class="leg-error">{{ error }}</span>
+{%- elif leg %}From {{ leg.from_place }}: <strong>{{ "%.0f"|format(leg.miles) }} mi</strong> · <strong>{{ leg.duration_s|int|humandur }}</strong> driving{% endif -%}
+</div>

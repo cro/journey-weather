@@ -134,3 +134,6 @@ route-map { display: block; overflow: hidden; min-height: 240px; border: 1px sol
   .detail { margin: .8rem; padding: .85rem; overflow-x: auto; }
   .hours { min-width: 34rem; }
 }
+.leg-preview { grid-column: 2 / -1; font-size: .85rem; color: #5b5a52; }
+.leg-preview:empty { display: none; }
+.leg-error { color: #c84b3f; }

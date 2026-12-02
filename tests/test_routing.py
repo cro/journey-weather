@@ -104,3 +104,34 @@ async def test_unknown_error_code_raises_upstream(tmp_path):
             await routing.route_trip(c, POINTS)
         await c.close()
     assert "InvalidInput" in ei.value.detail
+
+
+async def test_plan_leg_single_pair(tmp_path):
+    from journey_weather import geocode, pipeline
+
+    a, b = POINTS[0], POINTS[1]
+    body = fixture_json("osrm-five-stops.json")
+    pair = copy.deepcopy(body)
+    pair["routes"][0]["legs"] = pair["routes"][0]["legs"][:1]
+    coords = pair["routes"][0]["geometry"]["coordinates"]
+    n = len(pair["routes"][0]["legs"][0]["annotation"]["duration"])
+    pair["routes"][0]["geometry"]["coordinates"] = coords[: n + 1]
+
+    async def fake_resolve(cache, raw, *, hits=None, refresh=False):
+        p = {"A": a, "B": b}[raw]
+        return geocode.Stop(display=raw, lat=p[0], lon=p[1], tz="UTC", raw=raw)
+
+    import journey_weather.pipeline as pl
+    orig = pl.geocode.resolve_stop
+    pl.geocode.resolve_stop = fake_resolve
+    try:
+        async with mock_client({bulk_url([a, b]): pair}) as http:
+            c = Cache(tmp_path / "p.db", http)
+            await c.open()
+            leg = await pipeline.plan_leg(c, "A", "B")
+            await c.close()
+    finally:
+        pl.geocode.resolve_stop = orig
+    assert leg.miles == pytest.approx(537 / 1.609344, rel=0.02)
+    assert leg.duration_s / 3600 == pytest.approx(6.06, abs=0.05)
+    assert len(leg.coords) == n + 1

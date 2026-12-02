@@ -319,8 +319,8 @@ and a walk that should take a total of 35 minutes.  Factor the dwell time into
 the path and weather forecasts.  DONE 2026-10-09 — `trip.s{i}.dwell` (0–1440 min,
 mid-route stops; departure = max(arrival + dwell, leave-at)) shifts every later
 arrival, waypoint instant, and therefore the forecast hour fetched for each row.
-- [ ] When a stop is entered, dynamically calculate the path, number of miles,
-and travel time between it and the immediately preceding stop
+- [x] When a stop is entered, dynamically calculate the path, number of miles,
+and travel time between it and the immediately preceding stop.  DONE 2026-12-02 — `/frag/leg-preview?i=N` fires on stop-name change, routes only that leg, shows miles + drive time in the row and the path on the map.
 - [x] Refresh the UI with a rugged road-trip utility visual direction, responsive
 layout, stronger itinerary hierarchy, route summary, and mobile-friendly forecast
 presentation. DONE 2026-11-10 — templates and CSS updated without changing the
