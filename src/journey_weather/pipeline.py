@@ -84,7 +84,7 @@ def parse_signals(signals: dict) -> tuple[list[tuple[str, str, str]], int]:
         interval = int(float(signals.get("interval") or 60))
     except (TypeError, ValueError):
         interval = 60
-    if interval not in (30, 60, 90, 120):
+    if interval not in (30, 60, 75, 90, 120):
         interval = 60
     return rows, interval
 
