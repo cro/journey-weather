@@ -2,9 +2,11 @@
      data-signals='{"trip":{"s{{ i }}":{"name":"","leave":"","dwell":""}}}'>
   <span class="stop-number" aria-hidden="true">{{ "%02d" | format(i + 1) }}</span>
   <wa-input data-bind="trip.s{{ i }}.name" label="Stop {{ i + 1 }}"
-            placeholder="City, ST or Name;lat;lon"></wa-input>
+            placeholder="City, ST or Name;lat;lon"
+            data-on:change="@get('/frag/leg-preview?i={{ i }}')"></wa-input>
   <wa-input type="datetime-local" data-bind="trip.s{{ i }}.leave"
             label="Leave at"{% if i == 0 %} hint="required"{% endif %}></wa-input>
   <wa-input type="number" min="0" max="{{ MAX_DWELL_MIN }}" step="1"
             data-bind="trip.s{{ i }}.dwell" label="Dwell (min)"></wa-input>
+  <div id="leg-{{ i }}" class="leg-preview" aria-live="polite"></div>
 </div>

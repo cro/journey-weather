@@ -96,6 +96,36 @@ async def frag_stop_row(signals: ReadSignals):
     return events
 
 
+@app.get("/frag/leg-preview")
+@datastar_response
+async def frag_leg_preview(request: Request, signals: ReadSignals):
+    """When stop ?i= is entered, show path/miles/time from the preceding stop."""
+    cache: Cache = request.app.state.cache
+    try:
+        i = int(request.query_params.get("i", ""))
+    except ValueError:
+        return []
+    pair = pipeline.previous_stop_name(signals or {}, i)
+    if pair is None:
+        return [SSE.patch_elements(_render("_leg_preview.html", i=i))]
+
+    async def events():
+        try:
+            leg = await pipeline.plan_leg(cache, *pair)
+        except pipeline.TripInputError as exc:
+            yield SSE.patch_elements(_render("_leg_preview.html", i=i, error=exc.messages[0]))
+            return
+        except UpstreamError as exc:
+            yield SSE.patch_elements(
+                _render("_leg_preview.html", i=i, error=f"{exc.service} is unavailable right now.")
+            )
+            return
+        yield SSE.patch_elements(_render("_leg_preview.html", i=i, leg=leg))
+        yield SSE.patch_signals({"_routeJson": leg.map_json})
+
+    return events()
+
+
 @app.get("/frag/result")
 @datastar_response
 async def frag_result(request: Request, signals: ReadSignals):

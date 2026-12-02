@@ -268,3 +268,70 @@ def test_result_summary_shows_counts_not_dict_methods(client, monkeypatch):
     assert 'summary-clear">8<' in body
     assert 'summary-warning">3<' in body
     assert 'summary-severe">1<' in body
+
+
+# --- dynamic leg preview (PLAN.md §10) ---------------------------------------
+
+
+def _preview():
+    return pipeline.LegPreview(
+        from_place="A, Ax, US", to_place="B, Bx, US", miles=123.4,
+        duration_s=7200, coords=[(1.0, 2.0), (3.0, 4.0)],
+    )
+
+
+def test_leg_preview_shows_miles_time_and_path(client, monkeypatch):
+    seen = []
+
+    async def fake(cache, prev, cur, *, refresh=False):
+        seen.append((prev, cur))
+        return _preview()
+
+    monkeypatch.setattr(pipeline, "plan_leg", fake)
+    sigs = {"trip": {"s0": {"name": "A"}, "s1": {"name": ""}, "s2": {"name": "B"}}}
+    evs = events_of(client.get("/frag/leg-preview?i=2&" + ds(sigs)[1:], headers=DS_HEADER).text)
+    assert seen == [("A", "B")]  # skips the blank row
+    assert 'id="leg-2"' in evs[0]["elements"]
+    assert "123 mi" in evs[0]["elements"] and "2.0 h" in evs[0]["elements"]
+    assert evs[1]["type"] == "datastar-patch-signals"
+    route = json.loads(json.loads(evs[1]["signals"])["_routeJson"])
+    assert route["pieces"][0]["coords"] == [[1.0, 2.0], [3.0, 4.0]]
+
+
+def test_leg_preview_without_predecessor_clears(client):
+    sigs = {"trip": {"s0": {"name": "A"}, "s1": {"name": ""}}}
+    for i in (0, 1):
+        evs = events_of(client.get(f"/frag/leg-preview?i={i}&" + ds(sigs)[1:], headers=DS_HEADER).text)
+        assert len(evs) == 1 and f'id="leg-{i}"' in evs[0]["elements"]
+        assert "mi" not in evs[0]["elements"]
+
+
+def test_leg_preview_errors_render_in_row(client, monkeypatch):
+    from journey_weather.cache import UpstreamError
+
+    async def not_found(cache, prev, cur, *, refresh=False):
+        raise pipeline.TripInputError(["Couldn't find “B”."])
+
+    async def down(cache, prev, cur, *, refresh=False):
+        raise UpstreamError("OSRM", "timeout")
+
+    sigs = {"trip": {"s0": {"name": "A"}, "s1": {"name": "B"}}}
+    monkeypatch.setattr(pipeline, "plan_leg", not_found)
+    body = client.get("/frag/leg-preview?i=1&" + ds(sigs)[1:], headers=DS_HEADER).text
+    assert "Couldn&#39;t find" in body or "Couldn't find" in body or "find “B”" in body
+    monkeypatch.setattr(pipeline, "plan_leg", down)
+    body = client.get("/frag/leg-preview?i=1&" + ds(sigs)[1:], headers=DS_HEADER).text
+    assert "OSRM is unavailable" in body
+
+
+def test_stop_row_has_leg_preview_hook(client):
+    evs = events_of(client.get("/frag/stop-row" + ds(trip_signals(2)), headers=DS_HEADER).text)
+    assert "/frag/leg-preview?i=2" in evs[0]["elements"]
+    assert 'id="leg-2"' in evs[0]["elements"]
+
+
+def test_previous_stop_name():
+    sigs = {"trip": {"s0": {"name": "A"}, "s1": {"name": " "}, "s2": {"name": "C"}}}
+    assert pipeline.previous_stop_name(sigs, 2) == ("A", "C")
+    assert pipeline.previous_stop_name(sigs, 1) is None
+    assert pipeline.previous_stop_name(sigs, 0) is None

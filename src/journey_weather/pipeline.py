@@ -336,3 +336,65 @@ async def plan_trip(cache: Cache, raw_signals: dict, *, refresh: bool = False) -
         stale=any(h.stale for h in hits),
         nodata_count=counts["nodata"], pending_labels=pending,
     )
+
+
+@dataclass
+class LegPreview:
+    """Path/distance/time between one stop and its preceding stop (PLAN.md §10)."""
+
+    from_place: str
+    to_place: str
+    miles: float
+    duration_s: float
+    coords: list[tuple[float, float]]
+
+    @property
+    def map_json(self) -> str:
+        piece = {"row": -1, "level": "nodata", "coords": self.coords}
+        return json.dumps({"pieces": [piece], "stops": []}, separators=(",", ":"))
+
+
+def previous_stop_name(signals: dict, i: int) -> tuple[str, str] | None:
+    """(previous non-blank name, this stop's name) for stop index i, or None
+    if stop i is blank or has no preceding named stop."""
+    trip = signals.get("trip") or {}
+    named: list[tuple[int, str]] = []
+    for key, val in trip.items():
+        if key.startswith("s") and key[1:].isdigit() and isinstance(val, dict):
+            name = (val.get("name") or "").strip()
+            if name and int(key[1:]) <= i:
+                named.append((int(key[1:]), name))
+    named.sort()
+    if len(named) < 2 or named[-1][0] != i:
+        return None
+    return named[-2][1], named[-1][1]
+
+
+async def plan_leg(
+    cache: Cache, prev_raw: str, cur_raw: str, *, refresh: bool = False
+) -> LegPreview:
+    """Geocode both stops and route just that leg. Raises TripInputError on
+    unresolvable/unroutable input, UpstreamError on upstream failure."""
+    try:
+        a, b = await asyncio.gather(
+            geocode.resolve_stop(cache, prev_raw, refresh=refresh),
+            geocode.resolve_stop(cache, cur_raw, refresh=refresh),
+        )
+    except geocode.StopNotFound as exc:
+        raise TripInputError([f"Couldn't find “{exc.raw}”."]) from exc
+    except geocode.CoordsOutOfRange as exc:
+        raise TripInputError([f"Coordinates out of range: {exc.raw}"]) from exc
+    try:
+        legs = await routing.route_trip(
+            cache, [(a.lat, a.lon), (b.lat, b.lon)], refresh=refresh
+        )
+    except routing.NoRoute as exc:
+        raise TripInputError([f"No driving route from {a.display} to {b.display}."]) from exc
+    leg = legs[0]
+    return LegPreview(
+        from_place=a.display,
+        to_place=b.display,
+        miles=m_to_mi(leg.leg_distance_m),
+        duration_s=leg.leg_duration_s,
+        coords=leg.coords,
+    )
