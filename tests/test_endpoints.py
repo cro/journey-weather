@@ -172,6 +172,37 @@ def test_map_signal_is_excluded_from_request_echo(client, monkeypatch):
         assert all(k.startswith("_") for k in p)
 
 
+def test_map_rerenders_when_route_changes(client, monkeypatch):
+    """Each Plan with a different route must push that route's geometry into
+    `_routeJson` (the signal <route-map data-route> is bound to), and the map
+    must stay outside the morphed #route-result region so it is never replaced."""
+    routes = iter(
+        ['{"pieces":[],"stops":[{"n":0}]}', '{"pieces":[],"stops":[{"n":1}]}']
+    )
+
+    async def fake_plan(cache, signals, *, refresh=False):
+        r = _mini_result()
+        r.map_json = next(routes)
+        r.pending_labels = []
+        return r
+
+    monkeypatch.setattr(pipeline, "plan_trip", fake_plan)
+    sent = []
+    for _ in range(2):
+        evs = events_of(client.get("/frag/result" + ds({}), headers=DS_HEADER).text)
+        patched = [json.loads(e["signals"]) for e in evs if "signals" in e]
+        assert len(patched) == 1
+        sent.append(patched[0]["_routeJson"])
+        assert all("route-map" not in e.get("elements", "") for e in evs)
+    assert sent[0] != sent[1]
+    assert sent == [
+        '{"pieces":[],"stops":[{"n":0}]}',
+        '{"pieces":[],"stops":[{"n":1}]}',
+    ]
+    page = client.get("/").text
+    assert 'data-attr:data-route="$_routeJson"' in page
+
+
 def test_result_escapes_label_html(client, monkeypatch):
     async def fake_plan(cache, signals, *, refresh=False):
         return _mini_result()
