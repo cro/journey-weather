@@ -137,3 +137,4 @@ route-map { display: block; overflow: hidden; min-height: 240px; border: 1px sol
 .leg-preview { grid-column: 2 / -1; font-size: .85rem; color: #5b5a52; }
 .leg-preview:empty { display: none; }
 .leg-error { color: #c84b3f; }
+.site-footer { text-align: center; padding: 1.5rem 1rem; font-size: .85rem; color: #5b5a52; }
