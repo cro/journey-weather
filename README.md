@@ -15,12 +15,14 @@ Open `http://<this machine's address>:8000` (binds all interfaces).
 ## Running the tests
 
 ```sh
-uv sync                          # installs pytest and pytest-asyncio (dev group)
+uv sync --locked                 # installs pytest and pytest-asyncio (dev group)
 uv run pytest -q                 # whole suite
 uv run pytest tests/test_cache.py            # one file
 uv run pytest -k severity                    # tests matching a name
 uv run pytest tests/test_cache.py::test_name -x   # one test, stop on first failure
 ```
+
+`uv sync --locked` installs the dependency versions recorded in `uv.lock`.
 
 The suite needs no network access and no running server. All upstream
 services (OSRM, geocoding, Nominatim labels, weather) are replaced by
